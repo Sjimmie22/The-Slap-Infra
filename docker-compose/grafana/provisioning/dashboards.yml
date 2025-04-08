@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: "default"
+    folder: "TheSlap Dashboards"
+    type: file
+    options:
+      path: /etc/grafana/dashboards

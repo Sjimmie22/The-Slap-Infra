@@ -1,0 +1,98 @@
+services:
+  postservice:
+    build:
+      context: ../../The-Slap-post-service/postService
+      dockerfile: Dockerfile
+    container_name: postservice
+    ports:
+      - "0:8080"
+    networks:
+      - theSlap-network
+    environment:
+      - CONSUL_HTTP_ADDR=consul:8500  # Verbind met de Consul service
+      - CONSUL_SERVICE_NAME=postservice  # Registreer PostService bij Consul
+    depends_on:
+      - consul
+
+  userservice:
+    build:
+      context: ../../The-Slap-user-service/userService
+      dockerfile: Dockerfile
+    container_name: userservice
+    ports:
+      - "0:8080"
+    networks:
+      - theSlap-network
+    environment:
+      - CONSUL_HTTP_ADDR=consul:8500  # Verbind met de Consul service
+      - CONSUL_SERVICE_NAME=postservice  # Registreer PostService bij Consul
+    depends_on:
+      - consul
+
+  apigateway:
+    build:
+      context: ../../The-Slap-api-gateway/Slap-api-gateway
+      dockerfile: Dockerfile
+    container_name: apigateway
+    ports:
+      - "5000:8080"
+    depends_on:
+      - postservice
+      - userservice
+      - consul
+    networks:
+      - theSlap-network
+    environment:
+      - CONSUL_HTTP_ADDR=consul:8500  # Verbind met Consul voor service discovery
+      - CONSUL_SERVICE_NAME=apigateway  # Registreer de API Gateway bij Consul
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # Management UI
+    networks:
+      - theSlap-network
+
+  consul:
+    image: hashicorp/consul:1.15.3
+    container_name: consul
+    ports:
+      - "8500:8500"  # Consul UI toegankelijk via http://localhost:8500
+    networks:
+      - theSlap-network
+    command: "agent -dev -client=0.0.0.0"  # Start Consul in development mode
+
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - theSlap-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"  # Grafana UI is bereikbaar op poort 3000
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning  # Voor datasources en dashboards
+      - ./grafana/dashboards:/etc/grafana/dashboards  # Voor custom dashboards
+      - grafana-storage:/var/lib/grafana  # Persistente opslag voor Grafana data
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin  # Standaard admin wachtwoord (kan veranderd worden)
+    depends_on:
+      - prometheus  # Zorgt ervoor dat Grafana na Prometheus opstart
+    networks:
+      - theSlap-network
+
+networks:
+  theSlap-network:
+    driver: bridge
+
+volumes:
+  grafana-storage:
