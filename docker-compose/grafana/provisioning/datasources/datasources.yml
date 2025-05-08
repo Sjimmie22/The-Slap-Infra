@@ -3,5 +3,6 @@ datasources:
   - name: Prometheus
     type: prometheus
     access: proxy
-    url: http://prometheus:9090
+    url: http://prometheus:9090  # URL van Prometheus service in Docker netwerk
     isDefault: true
+    editable: true

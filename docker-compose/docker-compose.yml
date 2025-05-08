@@ -1,4 +1,16 @@
 services:
+  frontend:
+    build:
+      context: ../../The-Slap-frontend/slap-frontend  # pad naar je frontend map
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "3001:3000"
+    networks:
+      - theSlap-network
+    depends_on:
+      - apigateway
+
   postservice:
     build:
       context: ../../The-Slap-post-service/postService
@@ -9,10 +21,13 @@ services:
     networks:
       - theSlap-network
     environment:
-      - CONSUL_HTTP_ADDR=consul:8500  # Verbind met de Consul service
-      - CONSUL_SERVICE_NAME=postservice  # Registreer PostService bij Consul
+      - CONSUL_HTTP_ADDR=consul:8500
+      - CONSUL_SERVICE_NAME=postservice
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
     depends_on:
       - consul
+      - rabbitmq
 
   userservice:
     build:
@@ -24,10 +39,13 @@ services:
     networks:
       - theSlap-network
     environment:
-      - CONSUL_HTTP_ADDR=consul:8500  # Verbind met de Consul service
-      - CONSUL_SERVICE_NAME=postservice  # Registreer PostService bij Consul
+      - CONSUL_HTTP_ADDR=consul:8500
+      - CONSUL_SERVICE_NAME=userservice
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
     depends_on:
       - consul
+      - rabbitmq
 
   apigateway:
     build:
@@ -43,15 +61,15 @@ services:
     networks:
       - theSlap-network
     environment:
-      - CONSUL_HTTP_ADDR=consul:8500  # Verbind met Consul voor service discovery
-      - CONSUL_SERVICE_NAME=apigateway  # Registreer de API Gateway bij Consul
+      - CONSUL_HTTP_ADDR=consul:8500
+      - CONSUL_SERVICE_NAME=apigateway
 
   rabbitmq:
     image: rabbitmq:3-management
     container_name: rabbitmq
     ports:
-      - "5672:5672"   # AMQP
-      - "15672:15672" # Management UI
+      - "5672:5672"
+      - "15672:15672"
     networks:
       - theSlap-network
 
@@ -59,10 +77,10 @@ services:
     image: hashicorp/consul:1.15.3
     container_name: consul
     ports:
-      - "8500:8500"  # Consul UI toegankelijk via http://localhost:8500
+      - "8500:8500"
     networks:
       - theSlap-network
-    command: "agent -dev -client=0.0.0.0"  # Start Consul in development mode
+    command: "agent -dev -client=0.0.0.0"
 
   prometheus:
     image: prom/prometheus
@@ -78,15 +96,15 @@ services:
     image: grafana/grafana:latest
     container_name: grafana
     ports:
-      - "3000:3000"  # Grafana UI is bereikbaar op poort 3000
+      - "3000:3000"
     volumes:
-      - ./grafana/provisioning:/etc/grafana/provisioning  # Voor datasources en dashboards
-      - ./grafana/dashboards:/etc/grafana/dashboards  # Voor custom dashboards
-      - grafana-storage:/var/lib/grafana  # Persistente opslag voor Grafana data
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/etc/grafana/dashboards
+      - grafana-storage:/var/lib/grafana
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin  # Standaard admin wachtwoord (kan veranderd worden)
+      - GF_SECURITY_ADMIN_PASSWORD=admin
     depends_on:
-      - prometheus  # Zorgt ervoor dat Grafana na Prometheus opstart
+      - prometheus
     networks:
       - theSlap-network
 
