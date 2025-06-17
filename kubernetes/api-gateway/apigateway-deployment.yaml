@@ -29,4 +29,5 @@ spec:
     - protocol: TCP
       port: 5000
       targetPort: 8080
-  type: NodePort
+  type: LoadBalancer
+
